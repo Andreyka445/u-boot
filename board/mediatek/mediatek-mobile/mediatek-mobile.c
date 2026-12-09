@@ -45,32 +45,15 @@ struct efi_capsule_update_info update_info = {
 
 static int mediatek_fastboot_setup(void)
 {
-	struct blk_desc *blk_dev;
-	struct disk_partition info = {0};
 	phys_addr_t addr;
-	int i;
 
-	/* Allocate and define buffer address for fastboot interface. */
+	/* Allocate fastboot buffer without pre-scanning UFS before fastboot starts. */
 	if (lmb_alloc(CONFIG_FASTBOOT_BUF_SIZE, &addr)) {
 		log_err("%s: failed to allocate fastboot buffer\n", __func__);
-		return -ENOMEM;
+		env_set_hex("fastboot_addr_r", CONFIG_FASTBOOT_BUF_ADDR);
+		return 0;
 	}
 	env_set_hex("fastboot_addr_r", addr);
-
-	scsi_scan(true);
-
-	blk_dev = blk_get_dev("scsi", CONFIG_FASTBOOT_FLASH_BLOCK_DEVICE_ID);
-	if (!blk_dev) {
-		log_err("%s: required scsi device not available\n", __func__);
-		return -ENODEV;
-	}
-
-	for (i = 1; i < CONFIG_EFI_PARTITION_ENTRIES_NUMBERS; i++) {
-		if (part_get_info(blk_dev, i, &info))
-			continue;
-
-		// works printk("Partition: %s\n", info.name);
-	}
 
 	return 0;
 }
